@@ -276,6 +276,7 @@ describe("request validation", () => {
       description: "# Details",
       dueDate: futureDueDate,
       tags: [],
+      assignmentMode: "specific",
       memberIds: [],
     });
     expect(
@@ -285,6 +286,7 @@ describe("request validation", () => {
       description: "",
       dueDate: null,
       tags: [],
+      assignmentMode: "specific",
       memberIds: [],
     });
     expect(taskCreateSchema.safeParse({ title: "   " }).success).toBe(false);
@@ -320,6 +322,12 @@ describe("request validation", () => {
       taskCreateSchema.safeParse({ title: "Task", projectId: crypto.randomUUID() })
         .success,
     ).toBe(false);
+    expect(taskCreateSchema.parse({ title: "All", assignmentMode: "all" })).toMatchObject({
+      assignmentMode: "all",
+      memberIds: [],
+    });
+    expect(taskCreateSchema.parse({ title: "Legacy" }).assignmentMode).toBe("specific");
+    expect(taskCreateSchema.safeParse({ title: "Invalid", assignmentMode: "invalid" }).success).toBe(false);
     const memberId = crypto.randomUUID();
     expect(
       taskCreateSchema.parse({ title: "Assigned", memberIds: [memberId] }).memberIds,

@@ -49,22 +49,6 @@ export default defineEventHandler(async (event) => {
 
   const body = await parseBody(event, taskCreateSchema);
   if (body instanceof APIError) return apiResult(event, body);
-  const memberUsers = new Map(
-    await Promise.all(
-      body.memberIds.map(async (userId) => [userId, await findBasisUser(userId)] as const),
-    ),
-  );
-  if (body.memberIds.some((userId) => !memberUsers.get(userId))) {
-    return apiResult(
-      event,
-      new APIError(
-        "invalid_task_members",
-        "One or more selected users do not exist or are disabled",
-        400,
-        "invalid_task_members",
-      ),
-    );
-  }
 
   const result = await useDatabase().transaction(async (transaction) => {
     const [project] = await transaction
@@ -83,6 +67,28 @@ export default defineEventHandler(async (event) => {
         "Archived projects cannot receive new tasks",
         409,
         "project_archived",
+      );
+    }
+
+    const memberIds = body.assignmentMode === "all"
+      ? (await transaction
+          .select({ userId: projectMembers.userId })
+          .from(projectMembers)
+          .where(eq(projectMembers.projectId, project.id))
+          .for("key share"))
+          .map((member) => member.userId)
+      : body.memberIds;
+    const memberUsers = new Map(
+      await Promise.all(
+        memberIds.map(async (userId) => [userId, await findBasisUser(userId)] as const),
+      ),
+    );
+    if (memberIds.some((userId) => !memberUsers.get(userId))) {
+      return new APIError(
+        "invalid_task_members",
+        "One or more selected users do not exist or are disabled",
+        400,
+        "invalid_task_members",
       );
     }
 
@@ -105,18 +111,18 @@ export default defineEventHandler(async (event) => {
       selectedTags = body.tags.map((name) => byName.get(name)!);
     }
 
-    if (body.memberIds.length) {
+    if (body.assignmentMode === "specific" && memberIds.length) {
       const memberships = await transaction
         .select({ userId: projectMembers.userId })
         .from(projectMembers)
         .where(
           and(
             eq(projectMembers.projectId, project.id),
-            inArray(projectMembers.userId, body.memberIds),
+            inArray(projectMembers.userId, memberIds),
           ),
         )
         .for("key share");
-      if (memberships.length !== body.memberIds.length) {
+      if (memberships.length !== memberIds.length) {
         return new APIError(
           "invalid_task_members",
           "Task members must already belong to this project",
@@ -146,9 +152,9 @@ export default defineEventHandler(async (event) => {
         })),
       );
     }
-    if (body.memberIds.length) {
+    if (memberIds.length) {
       await transaction.insert(taskMembers).values(
-        body.memberIds.map((userId) => ({ taskId: created.id, userId })),
+        memberIds.map((userId) => ({ taskId: created.id, userId })),
       );
     }
 
@@ -164,7 +170,7 @@ export default defineEventHandler(async (event) => {
       taskId: created.id,
       metadata: { title: created.title },
     });
-    const assigned = body.memberIds.filter(
+    const assigned = memberIds.filter(
       (userId) => userId !== auth.user.id,
     );
     if (assigned.length) {
@@ -194,7 +200,7 @@ export default defineEventHandler(async (event) => {
       status: created.status,
       dueDate: created.dueDate,
       tags: selectedTags,
-      members: body.memberIds.map((userId) => {
+      members: memberIds.map((userId) => {
         const user = memberUsers.get(userId)!;
         return {
           userId,

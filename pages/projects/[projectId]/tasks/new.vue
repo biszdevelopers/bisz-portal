@@ -25,6 +25,7 @@ const selectedMembers = ref<UserSummary[]>([]);
 const templates = ref<TaskTemplateView[]>([]);
 const templateId = ref("");
 const form = reactive({
+  assignmentMode: "specific" as "all" | "specific",
   title: "",
   description: "",
   dueDate: null as string | null,
@@ -73,6 +74,7 @@ function offsetDate(days: number | null) {
 function applyTemplate() {
   const template = templates.value.find((item) => item.id === templateId.value);
   if (!template) return;
+  form.assignmentMode = "specific";
   form.title = template.title;
   form.description = template.description;
   form.dueDate = offsetDate(template.dueOffsetDays);
@@ -111,7 +113,9 @@ async function createTask() {
         method: "POST",
         body: {
           ...form,
-          memberIds: selectedMembers.value.map((user) => user.id),
+          ...(form.assignmentMode === "specific"
+            ? { memberIds: selectedMembers.value.map((user) => user.id) }
+            : {}),
         },
       },
     );
@@ -171,6 +175,12 @@ useHead({ title: "New task · DevConnect" });
         <el-input v-model="form.title" maxlength="120" show-word-limit autofocus />
       </el-form-item>
       <el-form-item label="Members">
+        <el-select v-model="form.assignmentMode">
+          <el-option label="Assign to all members" value="all" />
+          <el-option label="Assign to specific members" value="specific" />
+        </el-select>
+      </el-form-item>
+      <el-form-item v-if="form.assignmentMode === 'specific'" label="Specific members">
         <UsersInput v-model="selectedMembers" :project-id="projectId" placeholder="Search project members to assign" />
       </el-form-item>
       <el-form-item label="Tags" prop="tags">

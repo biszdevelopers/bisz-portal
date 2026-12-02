@@ -106,6 +106,7 @@ export const taskCreateSchema = z
         (values) => new Set(values).size === values.length,
         "Task tags must be unique",
       ),
+    assignmentMode: z.enum(["all", "specific"]).default("specific"),
     memberIds: z
       .array(z.string().uuid())
       .max(50, "A task can have at most 50 members")
