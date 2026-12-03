@@ -55,6 +55,7 @@ export default defineNuxtConfig({
     assetsClientSecret: process.env.BASIS_ASSETS_CLIENT_SECRET ?? "",
     assetsTokenKey: process.env.BASIS_ASSETS_TOKEN_KEY ?? "",
     assetsApiUrl: process.env.BISZ_ASSETS_API_URL ?? "http://localhost:5000",
+    shortlinksApiUrl: "http://127.0.0.1:6768",
     githubAppId: process.env.GITHUB_APP_ID ?? "",
     githubAppPrivateKeyPath:
       process.env.GITHUB_APP_PRIVATE_KEY_PATH ?? "",
@@ -65,6 +66,7 @@ export default defineNuxtConfig({
     vapidSubject: process.env.NUXT_VAPID_SUBJECT ?? "",
     pushTokenKey: process.env.NUXT_PUSH_TOKEN_KEY ?? "",
     public: {
+      shortlinksPublicUrl: "https://bisz.me",
       assetsApiUrl:
         process.env.NUXT_PUBLIC_BISZ_ASSETS_API_URL ?? "http://localhost:5000",
       authIssuer: process.env.BASIS_AUTH_ISSUER ?? "",

@@ -21,6 +21,7 @@ export const PortalPermissions = definePermissionTree({
       comment: { me: true, others: true },
     },
     Tags: { read: true, create: true, delete: true },
+    Links: { read: true, create: true, update: true, delete: true },
     Incidents: { read: true, create: true, update: true },
     Calendar: { read: true },
     Users: { read: true, update: true },
@@ -90,6 +91,10 @@ export type PortalCapabilities = {
   tagsRead: boolean;
   tagsCreate: boolean;
   tagsDelete: boolean;
+  linksRead: boolean;
+  linksCreate: boolean;
+  linksUpdate: boolean;
+  linksDelete: boolean;
   incidentsRead: boolean;
   incidentsCreate: boolean;
   incidentsUpdate: boolean;
@@ -140,6 +145,10 @@ export const emptyPortalCapabilities: PortalCapabilities = {
   tagsRead: false,
   tagsCreate: false,
   tagsDelete: false,
+  linksRead: false,
+  linksCreate: false,
+  linksUpdate: false,
+  linksDelete: false,
   incidentsRead: false,
   incidentsCreate: false,
   incidentsUpdate: false,

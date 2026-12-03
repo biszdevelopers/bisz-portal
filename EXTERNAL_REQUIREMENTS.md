@@ -149,6 +149,7 @@ BiszPortal.Projects.*
 BiszPortal.ProjectMembers.manage
 BiszPortal.Tasks.*
 BiszPortal.Tags.*
+BiszPortal.Links.read|create|update|delete
 BiszPortal.Incidents.*
 BiszPortal.Calendar.read
 BiszPortal.Users.read|update
@@ -168,9 +169,25 @@ Auth release and re-granting users.
 
 ---
 
+### 1.8 Shortlinks access
+
+Grant the portal OAuth client (`BASIS_AUTH_CLIENT_ID`) the `shortlink.read`,
+`shortlink.create`, `shortlink.update`, and `shortlink.delete` scopes on
+`urn:basis:api:shortlinks` for the client credentials grant. In the portal
+permission catalog, grant users `BiszPortal.Links.read` for the sidebar page
+and the corresponding `BiszPortal.Links.create`, `.update`, or `.delete`
+permissions for their allowed actions. Link permissions apply across the
+resource.
+
 ## 2. What must change on Server B (Portal)
 
 ### 2.1 Portal environment
+
+Set `NUXT_SHORTLINKS_API_URL` to the internal shortlinks listener reachable
+from the portal (default `http://127.0.0.1:6768`). Set
+`NUXT_PUBLIC_SHORTLINKS_PUBLIC_URL` if the public redirect base differs from
+`https://bisz.me`. The integration uses the existing Basis Auth issuer, portal
+client ID, and portal client secret.
 
 ```dotenv
 # Public origin the browser uses. No trailing slash, no path.

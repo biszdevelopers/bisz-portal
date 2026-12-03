@@ -34,7 +34,7 @@ export function portalCapabilities(
 
 function capabilitiesFor(set: DelegatedPermissionSet): PortalCapabilities {
   const has = (permission: Permission) => set.has(permission);
-  const { Applications, Resources } = PortalPermissions.BiszPortal;
+  const { Applications, Links, Resources } = PortalPermissions.BiszPortal;
   return {
     projectsRead: has(PortalPermissions.BiszPortal.Projects.read),
     projectsCreate: has(PortalPermissions.BiszPortal.Projects.create),
@@ -49,6 +49,10 @@ function capabilitiesFor(set: DelegatedPermissionSet): PortalCapabilities {
     tagsRead: has(PortalPermissions.BiszPortal.Tags.read),
     tagsCreate: has(PortalPermissions.BiszPortal.Tags.create),
     tagsDelete: has(PortalPermissions.BiszPortal.Tags.delete),
+    linksRead: has(Links.read),
+    linksCreate: has(Links.create),
+    linksUpdate: has(Links.update),
+    linksDelete: has(Links.delete),
     incidentsRead: has(PortalPermissions.BiszPortal.Incidents.read),
     incidentsCreate: has(PortalPermissions.BiszPortal.Incidents.create),
     incidentsUpdate: has(PortalPermissions.BiszPortal.Incidents.update),
