@@ -23,6 +23,18 @@ const { data, pending, error, refresh } = useAsyncData(
     : Promise.resolve([]),
   { server: false, watch: [canRead, page], default: () => [] },
 );
+const signedOutOfManager = ref(false);
+const disconnecting = ref(false);
+const needsConnection = computed(() => {
+  const code = (error.value?.data as { error?: string } | undefined)?.error;
+  return signedOutOfManager.value || code === "shortlinks_connection_required" || code === "shortlinks_connection_expired";
+});
+const route = useRoute();
+onMounted(() => {
+  if (route.query.auth === "connected") ElMessage.success("Connected to shortlinks");
+  else if (route.query.auth === "mismatch") ElMessage.error("Use the same account as the portal");
+  else if (route.query.auth) ElMessage.error("Shortlinks sign-in was not completed");
+});
 const links = computed(() => data.value.slice(0, pageSize));
 const hasNextPage = computed(() => data.value.length > pageSize);
 
@@ -39,6 +51,24 @@ const form = reactive({
   enabled: true,
   expiry: null as Date | null,
 });
+
+async function signOutOfManager() {
+  if (disconnecting.value || saving.value || deleting.value) return;
+  disconnecting.value = true;
+  requestError.value = undefined;
+  try {
+    await $fetch("/api/shortlinks/connection", { method: "DELETE", retry: 0 });
+    signedOutOfManager.value = true;
+    editorOpen.value = false;
+    editing.value = null;
+    data.value = [];
+    ElMessage.success("Signed out of bisz.me manager");
+  } catch (cause) {
+    requestError.value = cause;
+  } finally {
+    disconnecting.value = false;
+  }
+}
 
 function shortUrl(code: string) {
   return `${shortlinkBase}/${code}`;
@@ -135,9 +165,15 @@ async function deleteLink(link: Shortlink) {
     <PageHeader title="Links">
       <template #actions>
         <el-button
-          v-if="canRead && capabilities.linksCreate"
+          v-if="canRead && !needsConnection"
+          :loading="disconnecting"
+          :disabled="pending || saving || deleting"
+          @click="signOutOfManager"
+        >Sign out of bisz.me manager</el-button>
+        <el-button
+          v-if="canRead && capabilities.linksCreate && !needsConnection"
           type="primary"
-          :disabled="saving || deleting"
+          :disabled="saving || deleting || disconnecting"
           @click="openEditor()"
         >Create link</el-button>
       </template>
@@ -150,7 +186,10 @@ async function deleteLink(link: Shortlink) {
     />
     <div v-else-if="canRead" class="links-content" v-loading="pending">
       <BackendErrorDetails v-if="requestError" :error="requestError" />
-      <template v-if="error">
+      <el-alert v-if="needsConnection" title="Sign in to bisz.me manager to manage links" type="info" :closable="false">
+        <el-button tag="a" href="/api/auth/callback/shortlinks" type="primary">Sign in to bisz.me manager</el-button>
+      </el-alert>
+      <template v-else-if="error">
         <BackendErrorDetails :error="error" />
         <el-button :loading="pending" @click="refresh()">Retry</el-button>
       </template>
@@ -189,14 +228,14 @@ async function deleteLink(link: Shortlink) {
               v-if="capabilities.linksUpdate"
               link
               type="primary"
-              :disabled="pending || saving || deleting"
+              :disabled="pending || saving || deleting || disconnecting"
               @click="openEditor(row as Shortlink)"
             >Edit</el-button>
             <el-button
               v-if="capabilities.linksDelete"
               link
               type="danger"
-              :disabled="pending || saving || deleting"
+              :disabled="pending || saving || deleting || disconnecting"
               @click="deleteLink(row as Shortlink)"
             >Delete</el-button>
           </template>

@@ -129,6 +129,14 @@ export const assetConnections = pgTable("asset_connections", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+export const shortlinkConnections = pgTable("shortlink_connections", {
+  userId: uuid("user_id").primaryKey(),
+  accessToken: text("access_token").notNull(),
+  refreshToken: text("refresh_token").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const portalAuthTokens = pgTable("portal_auth_tokens", {
   sessionId: text("session_id").primaryKey(),
   userId: uuid("user_id").notNull(),

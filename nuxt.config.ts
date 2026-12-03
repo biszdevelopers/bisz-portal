@@ -55,6 +55,9 @@ export default defineNuxtConfig({
     assetsClientSecret: process.env.BASIS_ASSETS_CLIENT_SECRET ?? "",
     assetsTokenKey: process.env.BASIS_ASSETS_TOKEN_KEY ?? "",
     assetsApiUrl: process.env.BISZ_ASSETS_API_URL ?? "http://localhost:5000",
+    shortlinksClientId: process.env.BASIS_SHORTLINKS_CLIENT_ID ?? "",
+    shortlinksClientSecret: process.env.BASIS_SHORTLINKS_CLIENT_SECRET ?? "",
+    shortlinksTokenKey: process.env.BASIS_SHORTLINKS_TOKEN_KEY ?? "",
     shortlinksApiUrl: "http://127.0.0.1:6768",
     githubAppId: process.env.GITHUB_APP_ID ?? "",
     githubAppPrivateKeyPath:

@@ -101,3 +101,17 @@ export default defineEventHandler(async (event) => {
 
 The Nuxt session cookie establishes the local portal session, but the embedded Basis-issued access token remains the authority for BISZ Portal API access. `authenticateRequest` validates both layers before a route continues.
 
+
+## Shortlinks delegated connection
+
+Apply migrations with `bun run db:migrate` to create `shortlink_connections`. Use the bisz.me manager confidential OIDC client (`0aa972d9-c6d4-4ebb-a7bf-41a5f43d2a0b`) for the shortlinks resource (`urn:basis:api:shortlinks` by default), enable authorization-code and refresh-token grants, and register `${BASIS_PORTAL_ORIGIN}/api/auth/callback/shortlinks` as its exact redirect URI. Configure `BASIS_SHORTLINKS_CLIENT_ID`, `BASIS_SHORTLINKS_CLIENT_SECRET`, and an independent base64-encoded 32-byte `BASIS_SHORTLINKS_TOKEN_KEY`. Set `BASIS_SHORTLINKS_AUDIENCE` if using a different resource identifier.
+
+The Links page offers **Connect shortlinks**. This runs an authorization-code flow with PKCE, state, and nonce for `openid profile email offline_access shortlink.read shortlink.create shortlink.update shortlink.delete`. The returned identity must match the portal user. Access and rotating refresh tokens stay encrypted in PostgreSQL; they are never returned to the browser. Refresh is serialized with a row lock, and a rejected upstream token triggers at most one refresh/retry. Invalid grants require reconnecting; temporary refresh failures retain the connection.
+
+`NUXT_SHORTLINKS_API_URL` still points to the short service's private management listener. Requests now carry the user's shortlinks access token, replacing the shared client-credentials token. Portal `BiszPortal.Links.*` permission checks remain in place, and short independently enforces each operation's `shortlink.*` scope. These are resource-wide management scopes; `owner_user_id` remains metadata, not an authorization boundary.
+
+In the short service, configure `BASIS_AUTH_INTERNAL_URL` and `BASIS_AUTH_RESOURCE_SECRET`, apply its migrations, and route a reachable HTTPS URL to its internal `POST /auth/backchannel-logout` endpoint (or configured `BASIS_AUTH_BACKCHANNEL_PATH`). Register that URL under the **shortlinks resource's** Backchannel settings. Its challenge proof, signed subject logout cutoffs, and signed JTI revocations invalidate delegated access tokens across service restarts. The portal's existing backchannel URL is for the portal resource and does not replace this registration.
+
+The short management API also accepts M2M tokens obtained using `client_credentials`, with `sub=client_id` and the appropriate `shortlink.*` scope. The portal keeps using the normal user authorization session: redirect to its callback, redeem the code server-side with the manager credentials, then forward the delegated access token. Keep the manager secret in ignored environment files or deployment secrets.
+
+On Links, **Sign out of bisz.me manager** removes the current portal user's encrypted shortlinks connection (both access and refresh tokens) and clears the displayed links. This disconnects shortlinks locally without ending the portal or Basis Auth SSO session. Use **Sign in to bisz.me manager** to authorize a new shortlinks connection.
