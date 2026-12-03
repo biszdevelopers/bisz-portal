@@ -7,6 +7,7 @@ import {
   DocumentChecked,
   FolderOpened,
   Grid,
+  Link,
   Monitor,
   Moon,
   PriceTag,
@@ -127,6 +128,13 @@ const navigation = computed(() => [
     label: "Assets",
     path: "/assets",
     icon: Collection,
+  },
+  {
+    label: "Links",
+    path: "/links",
+    icon: Link,
+    enabled: capabilities.value.linksRead,
+    permission: "BiszPortal.Links.read",
   },
   {
     label: "Tags",
