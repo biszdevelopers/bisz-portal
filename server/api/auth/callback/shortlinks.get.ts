@@ -75,6 +75,17 @@ export default defineEventHandler(async (event) => {
     requireMatchingShortlinksUser(tokens.claims()?.sub, userId);
     await saveShortlinksTokens(userId, tokens);
   } catch (error) {
+    // Avoid logging the full error: database/OAuth errors can contain tokens or query parameters.
+    console.error("Shortlinks authentication failed", {
+      name: error instanceof Error ? error.name : "UnknownError",
+      message: error instanceof Error
+        ? ("query" in error ? "Database query failed" : error.message)
+        : "Unknown authentication error",
+      code: error && typeof error === "object" && "code" in error ? error.code : undefined,
+      causeCode: error instanceof Error && error.cause && typeof error.cause === "object" && "code" in error.cause
+        ? error.cause.code
+        : undefined,
+    });
     if (error instanceof ShortlinksIdentityMismatchError)
       return sendRedirect(event, "/links?auth=mismatch");
 
